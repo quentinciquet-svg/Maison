@@ -1,16 +1,24 @@
 name: Maison
 on:
+  # Déclencheur principal : script Google « Maison - Lanceur » (toutes les 15 min, via workflow_dispatch).
+  # Ce cron horaire n'est plus qu'un filet de secours si le script Google tombe.
   schedule:
-    - cron: '2,17,32,47 * * * *'
+    - cron: '47 * * * *'
   workflow_dispatch:
     inputs:
       force:
         description: 'Forcer la mise en ligne'
         type: boolean
         default: false
+# Un seul passage à la fois : si le script Google et le cron tombent ensemble, le second attend la fin du premier
+# (sinon les deux liraient la même « dernière exécution » et enverraient les notifications en double).
+concurrency:
+  group: maison
+  cancel-in-progress: false
 jobs:
   maison:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
       FORCE_DEPLOY: ${{ inputs.force }}
